@@ -1,0 +1,19 @@
+absolu VS positionnel (20 parties, graine=42)
+ absolu                  1 victoires; 0.0048s/coup; 40 nœuds/coup; P=2.00 plies; timeouts=0
+ positionnel             18 victoires; 0.0044s/coup; 36 nœuds/coup; P=2.00 plies; timeouts=0
+absolu VS mobilite (20 parties, graine=42)
+ absolu                  2 victoires; 0.0035s/coup; 29 nœuds/coup; P=2.00 plies; timeouts=0
+ mobilite                18 victoires; 0.0091s/coup; 37 nœuds/coup; P=2.00 plies; timeouts=0
+absolu VS mixte (20 parties, graine=42)
+ absolu                  2 victoires; 0.0040s/coup; 36 nœuds/coup; P=2.00 plies; timeouts=0
+ mixte                   18 victoires; 0.0062s/coup; 38 nœuds/coup; P=2.00 plies; timeouts=0
+positionnel VS mobilite (20 parties, graine=42)
+ positionnel             14 victoires; 0.0039s/coup; 27 nœuds/coup; P=2.00 plies; timeouts=0
+ mobilite                6 victoires; 0.0126s/coup; 41 nœuds/coup; P=2.00 plies; timeouts=0
+positionnel VS mixte (20 parties, graine=42)
+ positionnel             9 victoires; 0.0052s/coup; 35 nœuds/coup; P=2.00 plies; timeouts=0
+ mixte                   11 victoires; 0.0087s/coup; 43 nœuds/coup; P=2.00 plies; timeouts=0
+mobilite VS mixte (20 parties, graine=42)
+ mobilite                8 victoires; 0.0106s/coup; 40 nœuds/coup; P=2.00 plies; timeouts=0
+ mixte                   12 victoires; 0.0058s/coup; 32 nœuds/coup; P=2.00 plies; timeouts=0
+Résultats exportés: resultats/strategies_p1_20parties.csv

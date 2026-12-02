@@ -1,112 +1,149 @@
-import sys
-import pygame
-from game import BLANC, NOIR, VIDE, OthelloGame
-from ai import OthelloAI
+"""Interface Pygame: humain-IA / IA-IA. Recherche déportée pour garder la fenêtre réactive."""
+from __future__ import annotations
+import argparse
+from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import datetime
+from pathlib import Path
+from time import monotonic
 
-# Initialisation de Pygame
-pygame.init()
+from ai import ALGORITHMES, STRATEGIES, OthelloAI
+from game import BLANC, NOIR, OthelloGame
 
-#dimensions de la fenêtre
 TAILLE_CASE = 80
-LARGEUR = 8 * TAILLE_CASE
-HAUTEUR_BANDEAU = 60
-HAUTEUT_TOTAL = LARGEUR + HAUTEUR_BANDEAU
+LARGEUR = 640
+BANDEAU = 90
+HAUTEUR = LARGEUR+BANDEAU
 
-# Palettes de couleurs
-VERT_PLATEAU = (34, 139, 34)
-VERT_LIGNE = (20, 100, 20)
-NOIR_PION = (20, 20, 20)
-BLANC_PION = (240, 240, 240)
-ROUGE_HINT = (200, 50, 50)
-GRIS_BANDEAU = (40, 40, 40)
 
-ECRAN = pygame.display.set_mode((LARGEUR, HAUTEUT_TOTAL))
-pygame.display.set_caption("Othello IA - TP")
-POLICE = pygame.font.SysFont("Arial", 22, bold=True)
+def principal() -> None:
+    parser = argparse.ArgumentParser(description='Othello — humain / IA')
+    parser.add_argument('--mode',choices=('humain-ia','ia-ia'),default='humain-ia')
+    parser.add_argument('--humain',choices=('blanc','noir'),default='blanc')
+    parser.add_argument('--strategie-blanc',choices=STRATEGIES,default='mixte')
+    parser.add_argument('--strategie-noir',choices=STRATEGIES,default='mixte')
+    parser.add_argument('--algo-blanc',choices=ALGORITHMES,default='alphabeta')
+    parser.add_argument('--algo-noir',choices=ALGORITHMES,default='alphabeta')
+    parser.add_argument('--profondeur',type=int,default=2)
+    parser.add_argument('--temps',type=float,default=1.0)
+    parser.add_argument('--pause-ms',type=int,default=350,help='Pause entre deux coups IA en mode IA–IA')
+    parser.add_argument('--journal',type=str,default=None,help='Chemin du journal TXT de partie')
+    args = parser.parse_args()
+    try:
+        import pygame
+    except ImportError as exc:
+        raise SystemExit('Pygame requis: pip install -r requirements.txt') from exc
 
-def dessiner_bandeau(jeu):
-    """Affiche le score actuel et le joueur actif."""
-    pygame.draw.rect(ECRAN, GRIS_BANDEAU, (0, 0, LARGEUR, HAUTEUR_BANDEAU))
-    score_noir, score_blanc = jeu.calculer_score()
-    
-    texte_score = f"NOIR: {score_noir}  |  BLANC: {score_blanc}"
-    surface_score = POLICE.render(texte_score, True, BLANC_PION)
-    ECRAN.blit(surface_score, (20, 15))
-    
-    tour_texte = "NOIR" if jeu.joueur_actif == NOIR else "BLANC"
-    couleur_texte = NOIR_PION if jeu.joueur_actif == NOIR else BLANC_PION
-    surface_tour = POLICE.render(f"Tour : {tour_texte}", True, couleur_texte)
-    ECRAN.blit(surface_tour, (LARGEUR - 160, 15))
-
-def dessiner_plateau(jeu):
-    """Dessine la grille, les pions et les coups valides."""
-    ECRAN.fill(VERT_PLATEAU)
-    
-    for l in range(8):
-        for c in range(8):
-            y = l * TAILLE_CASE + HAUTEUR_BANDEAU
-            x = c * TAILLE_CASE
-            rect = pygame.Rect(x, y, TAILLE_CASE, TAILLE_CASE)
-            pygame.draw.rect(ECRAN, VERT_LIGNE, rect, 2)
-            
-            pion = jeu.plateau[l][c]
-            centre = (x + TAILLE_CASE // 2, y + TAILLE_CASE // 2)
-            if pion == NOIR:
-                pygame.draw.circle(ECRAN, NOIR_PION, centre, TAILLE_CASE // 2 - 6)
-            elif pion == BLANC:
-                pygame.draw.circle(ECRAN, BLANC_PION, centre, TAILLE_CASE // 2 - 6)
-
-    # Petits points rouges sur les coups valides
-    for l, c in jeu.obtenir_coups_valides(jeu.joueur_actif):
-        y = l * TAILLE_CASE + HAUTEUR_BANDEAU + TAILLE_CASE // 2
-        x = c * TAILLE_CASE + TAILLE_CASE // 2
-        pygame.draw.circle(ECRAN, ROUGE_HINT, (x, y), 6)
-
-def principal():
-    jeu = OthelloGame()
-    ia = OthelloAI(strategie="mixte", profondeur_max=3)
+    if args.pause_ms < 0: parser.error('--pause-ms doit être >= 0')
+    pygame.init()
+    ecran = pygame.display.set_mode((LARGEUR,HAUTEUR))
+    pygame.display.set_caption('Othello — TP Fondements IA')
+    police = pygame.font.SysFont('Arial',21,bold=True)
+    petite = pygame.font.SysFont('Arial',17)
     horloge = pygame.time.Clock()
+    jeu = OthelloGame()
+    humain = BLANC if args.humain == 'blanc' else NOIR
+    ia_blanc = OthelloAI(args.strategie_blanc,args.profondeur,args.algo_blanc,args.temps)
+    ia_noir = OthelloAI(args.strategie_noir,args.profondeur,args.algo_noir,args.temps)
+    journal = None
+    if args.journal:
+        chemin = Path(args.journal)
+        chemin.parent.mkdir(parents=True,exist_ok=True)
+        journal = chemin.open('w',encoding='utf-8')
+        journal.write(f'OTHELLO\nDate: {datetime.now().isoformat(timespec="seconds")}\n')
+        journal.write(f'Mode: {args.mode} | profondeur TP: {args.profondeur} | temps: {args.temps}s\n')
+        journal.write('Coup | Couleur | Case | Score évaluation | Nœuds | Temps (s)\n')
+        journal.flush()
+    n_coups = 0
+    partie_conclue = False
+    futur: Future|None = None
+    couleur_en_cours: int|None = None
+    prochain_coup = 0.0
+    executor = ThreadPoolExecutor(max_workers=1,thread_name_prefix='othello-ia')
     en_cours = True
 
-    while en_cours:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                en_cours = False
+    def enregistrer(couleur: int, l: int, c: int, ia: OthelloAI|None = None) -> None:
+        nonlocal n_coups
+        n_coups += 1
+        if journal is None: return
+        info = ia.derniere_recherche if ia else None
+        couleur_nom = 'BLANC' if couleur == BLANC else 'NOIR'
+        case = f'{chr(65+c)}{l+1}'
+        if info is None:
+            journal.write(f'{n_coups:02d} | {couleur_nom} | {case} | humain | - | -\n')
+        else:
+            journal.write(f'{n_coups:02d} | {couleur_nom} | {case} | '
+                          f'{info.score} | {info.noeuds} | {info.temps:.6f}\n')
+        journal.flush()
 
-            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
-                if jeu.joueur_actif == NOIR:
-                    pos_x, pos_y = event.pos
-                    if pos_y >= HAUTEUR_BANDEAU:
-                        colonne = pos_x // TAILLE_CASE
-                        ligne = (pos_y - HAUTEUR_BANDEAU) // TAILLE_CASE
-
-                        if jeu.est_coup_valide(ligne, colonne, NOIR):
-                            jeu.jouer_coup(ligne, colonne, NOIR)
-                            jeu.changer_joueur()
-
-        # Tour de l'IA (Joueur BLANC)
-        if jeu.joueur_actif == BLANC and not jeu.est_termine():
-            dessiner_plateau(jeu)
-            dessiner_bandeau(jeu)
-            pygame.display.flip()
-            pygame.time.wait(300)  # Délai court pour simuler la réflexion
-
-            coup = ia.obtenir_meilleur_coup(jeu, BLANC)
-            if coup:
-                jeu.jouer_coup(coup[0], coup[1], BLANC)
-            jeu.changer_joueur()
-
-        # Gestion des cas où un joueur doit passer son tour
-        if not jeu.obtenir_coups_valides(jeu.joueur_actif) and not jeu.est_termine():
-            jeu.changer_joueur()
-
-        dessiner_plateau(jeu)
-        dessiner_bandeau(jeu)
+    def dessiner() -> None:
+        ecran.fill((34,139,34))
+        pygame.draw.rect(ecran,(40,40,40),(0,0,LARGEUR,BANDEAU))
+        noir,blanc = jeu.calculer_score()
+        ecran.blit(police.render(f'BLANC : {blanc}    |    NOIR : {noir}',True,(245,245,245)),(15,8))
+        if jeu.est_termine():
+            info = ('Blanc gagne' if blanc > noir else 'Noir gagne' if noir > blanc else 'Égalité')
+            texte = f'Fin de partie — {info}'
+        else:
+            texte = f'Au tour des {"BLANCS" if jeu.joueur_actif == BLANC else "NOIRS"}'
+            if futur is not None: texte += ' — IA réfléchit…'
+        ecran.blit(petite.render(texte,True,(245,245,245)),(15,47))
+        for l in range(8):
+            for c in range(8):
+                x,y=c*TAILLE_CASE,l*TAILLE_CASE+BANDEAU
+                pygame.draw.rect(ecran,(20,100,20),(x,y,TAILLE_CASE,TAILLE_CASE),2)
+                val=jeu.plateau[l][c]
+                if val:
+                    couleur=(240,240,240) if val == BLANC else (20,20,20)
+                    pygame.draw.circle(ecran,couleur,(x+40,y+40),34)
+        if args.mode == 'humain-ia' and jeu.joueur_actif == humain and futur is None and not jeu.est_termine():
+            for l,c in jeu.obtenir_coups_valides(humain):
+                pygame.draw.circle(ecran,(210,50,50),(c*80+40,l*80+BANDEAU+40),6)
         pygame.display.flip()
-        horloge.tick(30)
 
-    pygame.quit()
-    sys.exit()
+    try:
+        while en_cours:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    en_cours = False
+                elif (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and
+                      args.mode == 'humain-ia' and futur is None and
+                      not jeu.est_termine() and jeu.joueur_actif == humain):
+                    x,y=event.pos
+                    l,c=(y-BANDEAU)//TAILLE_CASE,x//TAILLE_CASE
+                    if jeu.jouer_coup(l,c,humain):
+                        enregistrer(humain,l,c)
+                        jeu.changer_joueur()
+            if not en_cours: break
+            if not jeu.est_termine(): jeu.passer_si_necessaire()
+            if not jeu.est_termine() and (args.mode == 'ia-ia' or jeu.joueur_actif != humain):
+                if futur is None and monotonic() >= prochain_coup:
+                    couleur_en_cours = jeu.joueur_actif
+                    ia = ia_blanc if couleur_en_cours == BLANC else ia_noir
+                    # Le calcul utilise un plateau copié, jamais le plateau affiché.
+                    futur = executor.submit(ia.obtenir_meilleur_coup,jeu.copier(),couleur_en_cours)
+                elif futur is not None and futur.done():
+                    coup = futur.result()
+                    ia = ia_blanc if couleur_en_cours == BLANC else ia_noir
+                    futur = None
+                    if coup is not None:
+                        if not jeu.jouer_coup(*coup,couleur_en_cours):
+                            raise RuntimeError(f'Coup invalide calculé par IA: {coup}')
+                        enregistrer(couleur_en_cours,*coup,ia)
+                        jeu.changer_joueur()
+                    else: jeu.passer_si_necessaire()
+                    prochain_coup = monotonic() + (args.pause_ms/1000 if args.mode == 'ia-ia' else 0)
+            if jeu.est_termine() and not partie_conclue:
+                partie_conclue = True
+                if journal:
+                    noir,blanc=jeu.calculer_score()
+                    journal.write(f'SCORE FINAL | Blanc {blanc} | Noir {noir}\n')
+                    journal.flush()
+            dessiner()
+            horloge.tick(30)
+    finally:
+        # Permet de sortir rapidement même si l'IA calcule encore.
+        executor.shutdown(wait=False,cancel_futures=True)
+        if journal: journal.close()
+        pygame.quit()
 
-if __name__ == "__main__":
-    principal()
+if __name__ == '__main__': principal()

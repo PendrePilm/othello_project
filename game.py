@@ -1,133 +1,88 @@
-# Constant pour l'etat des cases 
-from ast import If
-
+"""Règles d'Othello indépendantes de l'interface et des algorithmes d'IA."""
+from __future__ import annotations
 
 VIDE = 0
-NOIR = 1 # Joueur 1
-BLANC = -1 #Joueur 2
+NOIR = 1
+BLANC = -1
+DIRECTIONS = ((-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1))
 
-Direction = [(-1, -1), (-1, 0), (-1, 1),
-             (0, -1),          (0, 1),
-             (1, -1), (1, 0), (1, 1)    ]
-
-class OthelloGame :
-
-    def __init__(self):
-        # Crée la grille  8*8 vide
+class OthelloGame:
+    """Plateau 8x8. Les blancs commencent, conformément au sujet du TP."""
+    def __init__(self) -> None:
         self.plateau = [[VIDE for _ in range(8)] for _ in range(8)]
+        self.plateau[3][3] = self.plateau[4][4] = BLANC
+        self.plateau[3][4] = self.plateau[4][3] = NOIR
+        self.joueur_actif = BLANC
 
-        # Place les pions de départ
-        self.plateau[3][3], self.plateau[4][4] = BLANC, BLANC
-        self.plateau[3][4], self.plateau[4][3] = NOIR, NOIR
+    @staticmethod
+    def est_sur_plateau(l: int, c: int) -> bool:
+        return 0 <= l < 8 and 0 <= c < 8
 
-        self.joueur_actif = NOIR  # Le joueur noir commence
+    def copier(self) -> OthelloGame:
+        autre = OthelloGame()
+        autre.plateau = [ligne[:] for ligne in self.plateau]
+        autre.joueur_actif = self.joueur_actif
+        return autre
 
-    def est_sur_plateau(self, l, c):
-        # Vérifie si les coordonnées sont sur le plateau
-        if 0 <= l < 8 and 0 <= c < 8:
-            return True
-        else:
-            return False
+    def calculer_score(self, plateau: list[list[int]] | None = None) -> tuple[int, int]:
+        if plateau is None: plateau = self.plateau
+        return (sum(ligne.count(NOIR) for ligne in plateau), sum(ligne.count(BLANC) for ligne in plateau))
 
-    def calculer_score(self, plateau=None):
-        if plateau is None:
-            plateau = self.plateau
+    def nombre_cases_vides(self, plateau: list[list[int]] | None = None) -> int:
+        if plateau is None: plateau = self.plateau
+        return sum(ligne.count(VIDE) for ligne in plateau)
 
-        # Calcule le score pour chaque joueur
+    def nombre_coups_joues(self, plateau: list[list[int]] | None = None) -> int:
+        return 60 - self.nombre_cases_vides(plateau)
 
-        score_noir = sum(row.count(NOIR) for row in plateau)
-        score_blanc = sum(row.count(BLANC) for row in plateau)
-        return score_noir, score_blanc
-
-    def obtenir_pions_a_retourner(self, l, c, joueur, plateau=None):
-        if plateau is None:
-            plateau = self.plateau
-
-        pions_a_retourner = []
-
-        # Vérifie si la case est vide   
-        if plateau[l][c] != VIDE:
-            return []
-
+    def obtenir_pions_a_retourner(self, l: int, c: int, joueur: int,
+                                 plateau: list[list[int]] | None = None) -> list[tuple[int,int]]:
+        if plateau is None: plateau = self.plateau
+        if not self.est_sur_plateau(l,c) or plateau[l][c] != VIDE: return []
+        captures = []
         adversaire = -joueur
-        pions_a_retourner = []
+        for dl,dc in DIRECTIONS:
+            a_retourner = []
+            i,j = l+dl,c+dc
+            while self.est_sur_plateau(i,j) and plateau[i][j] == adversaire:
+                a_retourner.append((i,j)); i += dl; j += dc
+            if a_retourner and self.est_sur_plateau(i,j) and plateau[i][j] == joueur:
+                captures.extend(a_retourner)
+        return captures
 
-        # On test chacune des directions
-        for dl, dc in Direction:
-            pions_dans_dir = []
-            cur_l, cur_c = l + dl, c + dc
+    def est_coup_valide(self, l: int, c: int, joueur: int,
+                       plateau: list[list[int]] | None = None) -> bool:
+        return bool(self.obtenir_pions_a_retourner(l,c,joueur,plateau))
 
-            # Tant que l'on rencontre des pions adverses, on les ajoute à la liste temporaire
-            while self.est_sur_plateau(cur_l, cur_c) and plateau[cur_l][cur_c] == adversaire:
-                pions_dans_dir.append((cur_l, cur_c))
-                cur_l += dl
-                cur_c += dc
+    def obtenir_coups_valides(self, joueur: int,
+                              plateau: list[list[int]] | None = None) -> list[tuple[int,int]]:
+        if plateau is None: plateau = self.plateau
+        return [(l,c) for l in range(8) for c in range(8)
+                if plateau[l][c] == VIDE and self.est_coup_valide(l,c,joueur,plateau)]
 
-            # Si la liste de pions se termine par un pion du joueur -> Capture !
-            if self.est_sur_plateau(cur_l, cur_c) and plateau[cur_l][cur_c] == joueur:
-                pions_a_retourner.extend(pions_dans_dir)
-
-        return pions_a_retourner
-
-    def est_coup_valide(self, l, c, joueur, plateau=None):
-        # Le coup est valide si la case est vide et qu'il y a au moins un pion à retourner
-        if plateau is None:
-            plateau = self.plateau
-        return len(self.obtenir_pions_a_retourner(l, c, joueur, plateau)) > 0
-
-    
-    def obtenir_coups_valides(self, joueur, plateau=None):
-        # Parcours le plateau et renvoie la liste des cases (l, c) jouables
-        if plateau is None:
-            plateau = self.plateau
-
-        coups = []
-        for l in range(8):
-            for c in range(8):
-                if self.est_coup_valide(l, c, joueur, plateau):
-                    coups.append((l, c))
-        return coups
-
-    def jouer_coup(self, l, c, joueur, plateau=None):
-        if plateau is None:
-            plateau = self.plateau
-
-        pions_a_retourner = self.obtenir_pions_a_retourner(l, c, joueur, plateau)
-
-       # Si le coup n'est pas valide (aucun pions capturés), on refuse le coup
-        if not pions_a_retourner:
-            return False
-
-        # Place le pion du joueur
+    def jouer_coup(self, l: int, c: int, joueur: int,
+                   plateau: list[list[int]] | None = None) -> bool:
+        if plateau is None: plateau = self.plateau
+        captures = self.obtenir_pions_a_retourner(l,c,joueur,plateau)
+        if not captures: return False
         plateau[l][c] = joueur
-
-        # Retourne les pions encadrés
-        for rl, rc in pions_a_retourner:
-            plateau[rl][rc] = joueur
+        for i,j in captures: plateau[i][j] = joueur
         return True
 
-    def changer_joueur(self):
-        # Donne la main au joueur suivant
+    def changer_joueur(self) -> None:
         self.joueur_actif = -self.joueur_actif
 
-    def est_termine(self, plateau=None):
-        if plateau is None:
-            plateau = self.plateau
-        # Le jeu est terminé si aucun joueur ne peut jouer
-        coups_noir = self.obtenir_coups_valides(NOIR, plateau)
-        coups_blanc = self.obtenir_coups_valides(BLANC, plateau)
-        return len(coups_noir) == 0 and len(coups_blanc) == 0
+    def est_termine(self, plateau: list[list[int]] | None = None) -> bool:
+        if plateau is None: plateau = self.plateau
+        return not self.obtenir_coups_valides(NOIR, plateau) and not self.obtenir_coups_valides(BLANC, plateau)
 
+    def passer_si_necessaire(self) -> bool:
+        if self.obtenir_coups_valides(self.joueur_actif): return False
+        if self.est_termine(): return False
+        self.changer_joueur()
+        return True
 
-
-if __name__ == "__main__":
+if __name__ == '__main__':
     jeu = OthelloGame()
-    coups_noir = jeu.obtenir_coups_valides(NOIR)
-
-    #Jouer le premier coups legitime de NOIR en (2,3)
-    succes = jeu.jouer_coup(2, 3, NOIR)
-    if succes:
-        jeu.changer_joueur()
-        print("Coup joué par Noir en (2,3)")
-        print("Nouveau score :", jeu.calculer_score())
-        print("Prochain joueur:", "Blanc" if jeu.joueur_actif == BLANC else "Noir")
+    print('Premier joueur :', 'Blanc' if jeu.joueur_actif == BLANC else 'Noir')
+    print('Coups légaux :', jeu.obtenir_coups_valides(jeu.joueur_actif))

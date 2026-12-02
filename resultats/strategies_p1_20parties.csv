@@ -1,0 +1,13 @@
+confrontation,configuration,strategie,algorithme,profondeur_cible,cache,ordonnancement,parties,victoires,egalites,temps_max_s,temps_moyen_coup_s,noeuds_moyens_coup,profondeur_moyenne_demi_coups,coupures,tt_hits,tt_stores,timeouts,graine
+1,absolu,absolu,alphabeta,1,True,True,20,1,1,,0.004795,40.09,2.0,2676,0,21007,0,42
+1,positionnel,positionnel,alphabeta,1,True,True,20,18,1,,0.004375,35.89,2.0,3663,2,19521,0,42
+2,absolu,absolu,alphabeta,1,True,True,20,2,0,,0.003514,28.83,2.0,1392,2,14182,0,42
+2,mobilite,mobilite,alphabeta,1,True,True,20,18,0,,0.009132,37.26,2.0,4553,0,21240,0,42
+3,absolu,absolu,alphabeta,1,True,True,20,2,0,,0.00404,36.32,2.0,2207,0,18780,0,42
+3,mixte,mixte,alphabeta,1,True,True,20,18,0,,0.006249,38.3,2.0,4105,1,20488,0,42
+4,positionnel,positionnel,alphabeta,1,True,True,20,14,0,,0.003947,27.4,2.0,1795,0,14357,0,42
+4,mobilite,mobilite,alphabeta,1,True,True,20,6,0,,0.012606,40.64,2.0,4517,1,22066,0,42
+5,positionnel,positionnel,alphabeta,1,True,True,20,9,0,,0.005191,34.89,2.0,2772,0,18597,0,42
+5,mixte,mixte,alphabeta,1,True,True,20,11,0,,0.008741,42.51,2.0,4169,0,22698,0,42
+6,mobilite,mobilite,alphabeta,1,True,True,20,8,0,,0.01065,40.31,2.0,4072,1,21847,0,42
+6,mixte,mixte,alphabeta,1,True,True,20,12,0,,0.005763,32.0,2.0,2247,0,16799,0,42
