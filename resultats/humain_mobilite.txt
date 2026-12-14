@@ -1,0 +1,65 @@
+OTHELLO
+Date: 2026-12-12T18:28:11
+Mode: humain-ia | profondeur TP: 5 | temps: 10.0s
+Coup | Couleur | Case | Score évaluation | Nœuds | Temps (s)
+01 | BLANC | D6 | humain | - | -
+02 | NOIR | C6 | 10.0 | 38675 | 10.000437
+03 | BLANC | B6 | humain | - | -
+04 | NOIR | E6 | 50.0 | 40048 | 10.000200
+05 | BLANC | F3 | humain | - | -
+06 | NOIR | C5 | 20.0 | 40473 | 10.000106
+07 | BLANC | B4 | humain | - | -
+08 | NOIR | C3 | 60.0 | 41003 | 10.000166
+09 | BLANC | D2 | humain | - | -
+10 | NOIR | E3 | 90.0 | 37751 | 10.000135
+11 | BLANC | F6 | humain | - | -
+12 | NOIR | D3 | 110.0 | 29657 | 10.000122
+13 | BLANC | F2 | humain | - | -
+14 | NOIR | C4 | 130.0 | 37834 | 10.000093
+15 | BLANC | B3 | humain | - | -
+16 | NOIR | A7 | 130.0 | 39488 | 10.000208
+17 | BLANC | B5 | humain | - | -
+18 | NOIR | A6 | 115.0 | 42195 | 10.000094
+19 | BLANC | A5 | humain | - | -
+20 | NOIR | A4 | 110.0 | 41765 | 10.000112
+21 | BLANC | A3 | humain | - | -
+22 | NOIR | A2 | 110.0 | 41058 | 10.000312
+23 | BLANC | B2 | humain | - | -
+24 | NOIR | E2 | 130.0 | 38816 | 10.000193
+25 | BLANC | B7 | humain | - | -
+26 | NOIR | A1 | 155.0 | 41307 | 10.000155
+27 | BLANC | B1 | humain | - | -
+28 | NOIR | C1 | 175.0 | 41905 | 10.000296
+29 | BLANC | C2 | humain | - | -
+30 | NOIR | F5 | 180.0 | 55277 | 10.000142
+31 | BLANC | G6 | humain | - | -
+32 | NOIR | F4 | 205.0 | 60845 | 10.000107
+33 | BLANC | G5 | humain | - | -
+34 | NOIR | A8 | 200.0 | 54148 | 10.000212
+35 | BLANC | B8 | humain | - | -
+36 | NOIR | C8 | 200.0 | 64663 | 10.000033
+37 | BLANC | C7 | humain | - | -
+38 | NOIR | D8 | 200.0 | 64436 | 10.005851
+39 | NOIR | D7 | 225.0 | 64738 | 10.000222
+40 | BLANC | E7 | humain | - | -
+41 | NOIR | F8 | 215.0 | 93455 | 10.000105
+42 | BLANC | E8 | humain | - | -
+43 | NOIR | F1 | 210.0 | 109251 | 10.000101
+44 | BLANC | D1 | humain | - | -
+45 | NOIR | G1 | 210.0 | 93121 | 8.240671
+46 | BLANC | G2 | humain | - | -
+47 | NOIR | E1 | 190.0 | 84609 | 6.893170
+48 | BLANC | G8 | humain | - | -
+49 | NOIR | H1 | 180.0 | 48712 | 3.350275
+50 | BLANC | H2 | humain | - | -
+51 | NOIR | H8 | 100048.0 | 22736 | 1.527255
+52 | BLANC | G3 | humain | - | -
+53 | NOIR | H3 | 100059.0 | 2494 | 0.086314
+54 | BLANC | H4 | humain | - | -
+55 | NOIR | G4 | 100060.0 | 473 | 0.010876
+56 | NOIR | H7 | 100060.0 | 164 | 0.003400
+57 | BLANC | H6 | humain | - | -
+58 | NOIR | F7 | 100060.0 | 38 | 0.000727
+59 | NOIR | G7 | 100060.0 | 18 | 0.000390
+60 | NOIR | H5 | 100060.0 | 12 | 0.000197
+SCORE FINAL | Blanc 2 | Noir 62
